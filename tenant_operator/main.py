@@ -138,16 +138,16 @@ def on_delete(name, annotations, logger, **_):
         )
 
     ns_name = namespace_name(name)
-    namespace = client.resources.get(api_version="v1", kind="Namespace")
+    namespaces = client.resources.get(api_version="v1", kind="Namespace")
     try:
-        ns = namespace.get(name - ns_name)
-    except:
+        ns = namespaces.get(name=ns_name)
+    except NotFoundError:
         logger.info(f"Tenant {name}: namespace {ns_name} is gone, cleanup finished")
         return
 
     if not ns.metadata.deletionTimestamp:
         logger.info(f"Tenant {name}: deleting namespace {ns_name}")
-        namespace.delete(name=ns_name)
+        namespaces.delete(name=ns_name)
     raise kopf.TemporaryError(f"Waiting for namespace {ns_name} to be deleted", delay=5)
 
 
