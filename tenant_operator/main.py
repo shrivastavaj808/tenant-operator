@@ -61,7 +61,7 @@ def ready_condition(old_status, ok, reason, message):
     new = "True" if ok else "False"
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     old = next(
-        (c for c in old_status.get("conditions", []) 
+        (c for c in (old_status or {}).get("conditions", []) 
          if c.get("type") == "Ready"),
          None,
         )
