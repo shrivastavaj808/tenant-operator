@@ -2,6 +2,8 @@
 
 A Kubernetes operator, written in Python with [kopf](https://kopf.readthedocs.io/), that automates onboarding tenants onto a multi-tenant SaaS platform.
 
+![CI](https://github.com/shrivastavaj808/tenant-operator/actions/workflows/ci.yml/badge.svg)
+
 > 🚧 Work in progress, built step by step as a learning and portfolio project.
 
 ## The idea
@@ -25,7 +27,7 @@ If someone changes or deletes any of these by hand, the operator puts them back.
 - [x] Phase 2: One tenant set up by hand
 - [x] Phase 3: `Tenant` CRD with validation
 - [x] Phase 4: Operator handlers + drift correction
-- [ ] Phase 5: Status conditions, events, finalizers
-- [ ] Phase 6: Tests + CI pipeline
+- [x] Phase 5: Status conditions, events, finalizers
+- [x] Phase 6: Tests + CI pipeline
 - [ ] Phase 7: Helm chart, least-privilege RBAC, Argo CD
 - [ ] Phase 8: Terraform, metrics, troubleshooting runbook
