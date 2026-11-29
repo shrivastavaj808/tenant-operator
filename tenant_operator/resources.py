@@ -15,7 +15,7 @@ PLANS = {
         "pods": "5",
         "requests.cpu": "500m",
         "requests.memory": "256Mi",
-        "limits.memory": "512Mi",       
+        "limits.memory": "512Mi",
     },
     "large": {
         "pods": "10",
@@ -26,9 +26,10 @@ PLANS = {
 }
 
 PRIORITY = {
-        "small": "tenant-standard",
-        "large": "tenant-premium",
-    }
+    "small": "tenant-standard",
+    "large": "tenant-premium",
+}
+
 
 def namespace_name(tenant):
     return f"tenant-{tenant}"
@@ -65,7 +66,7 @@ def build_namespace(tenant, uid):
         "apiVersion": "v1",
         "kind": "Namespace",
         "metadata": meta,
-    }   
+    }
 
 
 def build_quota(tenant, uid, plan):
@@ -73,9 +74,7 @@ def build_quota(tenant, uid, plan):
         "apiVersion": "v1",
         "kind": "ResourceQuota",
         "metadata": metadata("tenant-quota", tenant, uid, namespace_name(tenant)),
-        "spec": {
-            "hard": PLANS[plan]
-        },
+        "spec": {"hard": PLANS[plan]},
     }
 
 
@@ -146,8 +145,9 @@ def build_deployment(tenant, uid, spec):
         "metadata": meta,
         "spec": {
             "selector": {"matchLabels": {"app": "tenant-app"}},
-            "strategy": {"type": "RollingUpdate",
-                         "rollingUpdate": {"maxUnavailable": 1, "maxSurge": 1},
+            "strategy": {
+                "type": "RollingUpdate",
+                "rollingUpdate": {"maxUnavailable": 1, "maxSurge": 1},
             },
             "template": {
                 "metadata": {"labels": pod_labels},
@@ -156,22 +156,23 @@ def build_deployment(tenant, uid, spec):
                         "runAsNonRoot": True,
                         "seccompProfile": {"type": "RuntimeDefault"},
                     },
-                    "priorityClassName" : PRIORITY[spec["plan"]],
-                    "initContainers" : [
+                    "priorityClassName": PRIORITY[spec["plan"]],
+                    "initContainers": [
                         {
-                            "name" : "preflight",
-                            "image" : APP_IMAGE,
-                            "command" : [
-                                "python", "-c",
+                            "name": "preflight",
+                            "image": APP_IMAGE,
+                            "command": [
+                                "python",
+                                "-c",
                                 "import os, sys; n = os.environ.get('TENANT_NAME'); "
                                 "print(f'preflight: TENANT_NAME={n}'); sys.exit(0 if n else 1)",
                             ],
-                            "envFrom" : [{"configMapRef": {"name": "tenant-config"}}],
-                            "resources" : {
-                                "requests" : {"cpu": "10m", "memory": "32Mi"},
-                                "limits" : {"memory": "64Mi"},
+                            "envFrom": [{"configMapRef": {"name": "tenant-config"}}],
+                            "resources": {
+                                "requests": {"cpu": "10m", "memory": "32Mi"},
+                                "limits": {"memory": "64Mi"},
                             },
-                            "securityContext" : {
+                            "securityContext": {
                                 "allowPrivilegeEscalation": False,
                                 "capabilities": {"drop": ["ALL"]},
                             },
@@ -187,14 +188,22 @@ def build_deployment(tenant, uid, spec):
                                 {"configMapRef": {"name": "tenant-config"}},
                             ],
                             "volumeMounts": [
-                                {"name": "secrets", "mountPath": "/etc/tenant-secrets", "readOnly": True},
+                                {
+                                    "name": "secrets",
+                                    "mountPath": "/etc/tenant-secrets",
+                                    "readOnly": True,
+                                },
                             ],
                             "resources": {
                                 "requests": {"cpu": "50m", "memory": "64Mi"},
                                 "limits": {"memory": "128Mi"},
                             },
                             "readinessProbe": {**probe, "periodSeconds": 5},
-                            "livenessProbe": {**probe, "initialDelaySeconds": 10, "periodSeconds": 5},
+                            "livenessProbe": {
+                                **probe,
+                                "initialDelaySeconds": 10,
+                                "periodSeconds": 5,
+                            },
                             "securityContext": {
                                 "allowPrivilegeEscalation": False,
                                 "capabilities": {"drop": ["ALL"]},
@@ -202,7 +211,10 @@ def build_deployment(tenant, uid, spec):
                         }
                     ],
                     "volumes": [
-                        {"name": "secrets", "secret": {"secretName": "tenant-secrets", "optional": True}},
+                        {
+                            "name": "secrets",
+                            "secret": {"secretName": "tenant-secrets", "optional": True},
+                        },
                     ],
                 },
             },
@@ -210,7 +222,8 @@ def build_deployment(tenant, uid, spec):
     }
     if spec["plan"] != "large":
         deployment["spec"]["replicas"] = spec["replicas"]
-    return deployment 
+    return deployment
+
 
 def build_service(tenant, uid):
     return {
@@ -234,7 +247,7 @@ def build_network_policy(tenant, uid):
             "metadata": metadata(name, tenant, uid, ns),
             "spec": {"policyTypes": ["Ingress"], **spec},
         }
-    
+
     return [
         policy("default-deny-ingress", {"podSelector": {}}),
         policy(
@@ -250,9 +263,7 @@ def build_network_policy(tenant, uid):
                         "from": [
                             {
                                 "namespaceSelector": {
-                                    "matchLabels": {
-                                        "kubernetes.io/metadata.name": "traefik"
-                                    }
+                                    "matchLabels": {"kubernetes.io/metadata.name": "traefik"}
                                 }
                             }
                         ],
@@ -309,7 +320,10 @@ def build_hpa(tenant, uid, min_replicas):
             "metrics": [
                 {
                     "type": "Resource",
-                    "resource": {"name": "cpu", "target": {"type": "Utilization", "averageUtilization": 70}},
+                    "resource": {
+                        "name": "cpu",
+                        "target": {"type": "Utilization", "averageUtilization": 70},
+                    },
                 }
             ],
         },
@@ -326,9 +340,8 @@ def build_all(tenant, uid, spec):
         build_deployment(tenant, uid, spec),
         build_service(tenant, uid),
         *build_network_policy(tenant, uid),
-        build_ingress(tenant, uid), 
+        build_ingress(tenant, uid),
     ]
     if spec["plan"] == "large":
         objects.append(build_hpa(tenant, uid, spec["replicas"]))
     return objects
-    
