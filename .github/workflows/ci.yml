@@ -65,6 +65,10 @@ jobs:
           docker buildx build --load \
             -t $IMAGE:${{ github.sha }} \
             ${{ matrix.context }}
+      
+      - name: Smoke test (code importable inside the image)
+        if: matrix.name == 'tenant-operator'
+        run: docker run --rm --entrypoint sh $IMAGE:${{ github.sha }} -c 'cd / && python -c "import tenant_operator.main"'
 
       - name: Scan with Trivy
         run: |

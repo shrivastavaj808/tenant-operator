@@ -2,7 +2,7 @@
 
 A Kubernetes operator, written in Python with [kopf](https://kopf.readthedocs.io/), that automates onboarding tenants onto a multi-tenant SaaS platform.
 
-![CI](https://github.com/shrivastavaj808/tenant-operator/actions/workflows/ci.yml/badge.svg)
+!![CI](https://github.com/shrivastavaj808/tenant-operator/actions/workflows/ci.yml/badge.svg?branch=main)
 
 > 🚧 Work in progress, built step by step as a learning and portfolio project.
 
