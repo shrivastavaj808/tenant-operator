@@ -190,7 +190,7 @@ def build_deployment(tenant, uid, spec):
                             "volumeMounts": [
                                 {
                                     "name": "secrets",
-                                    "mountPath": "/etc/tenant-secrets",
+                                    "mountPath": "/etc/tenant/secrets",
                                     "readOnly": True,
                                 },
                             ],
