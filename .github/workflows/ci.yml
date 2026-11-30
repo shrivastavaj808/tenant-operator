@@ -54,12 +54,16 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v5
 
-      - name: Build image
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image for scanning (amd64)
         run: |
-          docker build \
-            --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
+          docker buildx build --load \
             -t $IMAGE:${{ github.sha }} \
-            -t $IMAGE:latest \
             ${{ matrix.context }}
 
       - name: Scan with Trivy
@@ -72,10 +76,13 @@ jobs:
             --ignore-unfixed \
             --exit-code 1
 
-      - name: Push to GHCR
+      - name: Build and push (amd64 + arm64)
         if: github.event_name == 'push'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          docker push $IMAGE:${{ github.sha }}
-          docker push $IMAGE:latest
-  
+          docker buildx build --push \
+            --platform linux/amd64,linux/arm64 \
+            --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
+            -t $IMAGE:${{ github.sha }} \
+            -t $IMAGE:latest \
+            ${{ matrix.context }}
