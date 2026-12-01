@@ -147,7 +147,7 @@ def build_deployment(tenant, uid, spec):
             "selector": {"matchLabels": {"app": "tenant-app"}},
             "strategy": {
                 "type": "RollingUpdate",
-                "rollingUpdate": {"maxUnavailable": 1, "maxSurge": 1},
+                "rollingUpdate": {"maxUnavailable": 0, "maxSurge": 1},
             },
             "template": {
                 "metadata": {"labels": pod_labels},

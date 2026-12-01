@@ -1,5 +1,7 @@
 """Tests for the pure builder functions in tenant_operator/resources.py."""
 
+from typing import Literal
+
 import pytest
 
 from tenant_operator.resources import PLANS, PRIORITY, build_all
@@ -11,7 +13,7 @@ def small_spec(replicas=2):
     return {"plan": "small", "replicas": replicas}
 
 
-def large_spec(replicas: 2):
+def large_spec(replicas=2):
     return {"plan": "large", "replicas": replicas}
 
 
@@ -52,7 +54,7 @@ def test_large_plan_adds_hpa_and_leave_replicas_to_it():
 
 
 @pytest.mark.parametrize("plan", ["small", "large"])
-def test_quota_and_priority_match_plan(plan):
+def test_quota_and_priority_match_plan(plan: Literal["small"] | Literal["large"]):
     objects = build_all("acme", UID, {"plan": plan, "replicas": 2})
     assert one(objects, "ResourceQuota")["spec"]["hard"] == PLANS[plan]
     assert pod_spec(objects)["priorityClassName"] == PRIORITY[plan]
@@ -87,3 +89,9 @@ def test_ingress_host_uses_tenant_name():
     ingress = one(build_all("globex", UID, small_spec()), "Ingress")
     assert ingress["spec"]["rules"][0]["host"] == "globex.tenants.local"
     assert ingress["spec"]["tls"][0]["hosts"] == ["globex.tenants.local"]
+
+
+def test_rolling_update_never_drops_below_desired_replicas():
+    strategy = one(build_all("acme", UID, small_spec(replicas=1)), "Deployment")["spec"]["strategy"]
+    assert strategy["rollingUpdate"]["maxUnavailable"] == 0
+    assert strategy["rollingUpdate"]["maxSurge"] >= 1
