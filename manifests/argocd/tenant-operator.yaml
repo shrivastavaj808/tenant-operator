@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tenant-operator
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/shrivastavaj808/tenant-operator.git
+    targetRevision: main
+    path: charts/tenant-operator
+    helm:
+      releaseName: tenant-operator
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tenant-operator-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
