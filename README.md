@@ -8,6 +8,31 @@ self-repairing environment, delivered through GitOps.
 
 Personal portfolio project (2026), built step by step to learn platform engineering end to end.
 
+## Why it exists
+
+On a multi-tenant SaaS platform, onboarding one customer means creating more than ten Kubernetes
+objects by hand: a namespace, access rules, network isolation, resource limits, the app, TLS, scaling.
+Done by hand, that is slow and error-prone, and the objects drift over time as people change things.
+
+This operator turns onboarding into one declarative step and keeps every tenant in its intended state.
+
+## At a glance
+
+- **One object in, a full environment out.** A `Tenant` states the plan and replica count. The operator
+  builds the namespace (Pod Security `restricted`), a Role for the tenant's developers, default-deny
+  NetworkPolicies, a ResourceQuota and PriorityClass per plan, the app with probes and an init container,
+  a Service, a TLS Ingress, and an autoscaler on the `large` plan.
+- **Self-repairing.** Objects changed or deleted by hand are put back. Everything is server-side applied
+  with ownerReferences, so Kubernetes cleans up when a tenant is removed. A finalizer deletes the tenant's
+  namespace in order, and status reports a `Ready` condition.
+- **Delivered through GitOps.** Argo CD syncs both the operator's Helm chart and the Tenant objects from Git.
+  CI lints, tests, smoke-tests the image, scans it with Trivy, and builds multi-arch images.
+- **Locked down.** The operator runs with a least-privilege ClusterRole (no access to Secrets) in a hardened
+  container, and an admission policy refuses deleting protected tenants.
+- **Observable and tested under failure.** Prometheus metrics and three alerts, each verified by a real
+  drill (cordoned node, operator scaled to zero, RBAC permission removed), with a [runbook](docs/runbook.md)
+  for every alert.
+
 ```yaml
 apiVersion: platform.example.com/v1alpha1
 kind: Tenant
