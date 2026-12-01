@@ -1,0 +1,22 @@
+gateway:
+  listeners:
+    web:
+      namespacePolicy:
+        from: All
+ports:
+  web:
+    nodePort: 30080
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+  websecure:
+    nodePort: 30443
+providers:
+  kubernetesGateway:
+    enabled: true
+service:
+  spec:
+    type: NodePort
