@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/shrivastavaj808/tenant-operator
-  tag: "ba2beae889872a1c7a0b4fba9a0d4a4dc5b454c5"
+  tag: "697155475addef8e9c1b0fef99e2473f0619e43c"
   pullPolicy: IfNotPresent
 
 resources:
