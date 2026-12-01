@@ -150,7 +150,14 @@ def build_deployment(tenant, uid, spec):
                 "rollingUpdate": {"maxUnavailable": 0, "maxSurge": 1},
             },
             "template": {
-                "metadata": {"labels": pod_labels},
+                "metadata": {
+                    "labels": pod_labels,
+                    "annotations": {
+                        "prometheus.io/scrape": "true",
+                        "prometheus.io/port": str(APP_PORT),
+                        "prometheus.io/path": "/metrics",
+                    },
+                },
                 "spec": {
                     "securityContext": {
                         "runAsNonRoot": True,
@@ -264,6 +271,24 @@ def build_network_policy(tenant, uid):
                             {
                                 "namespaceSelector": {
                                     "matchLabels": {"kubernetes.io/metadata.name": "traefik"}
+                                }
+                            }
+                        ],
+                        "ports": [{"port": APP_PORT}],
+                    }
+                ],
+            },
+        ),
+        policy(
+            "allow-monitoring",
+            {
+                "podSelector": {"matchLabels": {"app": "tenant-app"}},
+                "ingrerss": [
+                    {
+                        "from": [
+                            {
+                                "namespaceSelector": {
+                                    "matchLabels": {"kubernetes.io/metadata.name": "monitoring"}
                                 }
                             }
                         ],
