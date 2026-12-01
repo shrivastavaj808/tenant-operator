@@ -1,0 +1,11 @@
+image:
+  repository: ghcr.io/shrivastavaj808/tenant-operator
+  tag: "5f5548b7b10f9f45a6861c68eb6ab6ea07a2885c"
+  pullPolicy: IfNotPresent
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 256Mi

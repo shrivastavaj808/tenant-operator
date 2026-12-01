@@ -32,6 +32,9 @@ jobs:
       - name: Check formatting
         run: ruff format --check .
 
+      - name: Lint Helm chart
+        run: helm lint charts/tenant-operator
+
       - name: Run tests
         run: python -m pytest -v
     

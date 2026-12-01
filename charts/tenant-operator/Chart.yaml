@@ -1,0 +1,6 @@
+apiVersion: v2
+name: tenant-operator
+description: A Kubernetes operator that onboards tenants onto a multi-tenant platform
+type: application
+version: 0.1.0
+appVersion: "5f5548b"
