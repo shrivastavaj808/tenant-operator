@@ -16,6 +16,10 @@ spec:
     metadata:
       labels:
         {{- include "tenant-operator.selectorLabels" . | nindent 8 }}
+        annotations:
+          prometheus.io/scrape: "true"
+          prometheus.io/port: "9100"
+          prometheus.io/path: /metrics
     spec:
       serviceAccountName: {{ .Release.Name }}
       securityContext:
@@ -30,6 +34,8 @@ spec:
           ports:
             - name: health
               containerPort: 8080
+            - name: metrics
+              containerPort: 9100
           livenessProbe:
             httpGet:
               path: /healthz
