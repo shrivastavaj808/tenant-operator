@@ -1,0 +1,31 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: protect-tenants
+  labels:
+    {{- include "tenant-operator.labels" . | nindent 4 }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["platform.example.com"]
+        apiVersions: ["*"]
+        operations: ["DELETE"]
+        resources: ["tenants"]
+  validations:
+    - expression: >-
+        !(has(oldObject.metadata.annotations) &&
+        'platform.example.com/protected' in oldObject.metadata.annotations &&
+        oldObject.metadata.annotations['platform.example.com/protected'] == 'true')
+      message: "This Tenant is protected. Remove the platform.example.com/protected annotation before deleting it."
+      reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: protect-tenants
+  labels:
+    {{- include "tenant-operator.labels" . | nindent 4 }}
+spec:
+  policyName: protect-tenants
+  validationActions: ["Deny"]
