@@ -283,7 +283,7 @@ def build_network_policy(tenant, uid):
             "allow-monitoring",
             {
                 "podSelector": {"matchLabels": {"app": "tenant-app"}},
-                "ingrerss": [
+                "ingress": [
                     {
                         "from": [
                             {

@@ -35,6 +35,7 @@ def all_containers(objects):
     spec = pod_spec(objects)
     return spec.get("initContainers", []) + spec["containers"]
 
+
 def test_small_plan_builds_12_objects_without_hpa():
     objects = build_all("acme", UID, small_spec())
     assert len(objects) == 12
@@ -53,7 +54,7 @@ def test_large_plan_adds_hpa_and_leave_replicas_to_it():
 
 
 @pytest.mark.parametrize("plan", ["small", "large"])
-def test_quota_and_priority_match_plan(plan: Literal['small'] | Literal['large']):
+def test_quota_and_priority_match_plan(plan: Literal["small"] | Literal["large"]):
     objects = build_all("acme", UID, {"plan": plan, "replicas": 2})
     assert one(objects, "ResourceQuota")["spec"]["hard"] == PLANS[plan]
     assert pod_spec(objects)["priorityClassName"] == PRIORITY[plan]
@@ -89,10 +90,12 @@ def test_ingress_host_uses_tenant_name():
     assert ingress["spec"]["rules"][0]["host"] == "globex.tenants.local"
     assert ingress["spec"]["tls"][0]["hosts"] == ["globex.tenants.local"]
 
+
 def test_rolling_update_never_drops_below_desired_replicas():
     strategy = one(build_all("acme", UID, small_spec(replicas=1)), "Deployment")["spec"]["strategy"]
     assert strategy["rollingUpdate"]["maxUnavailable"] == 0
-    assert strategy["rollingUpdate"]['maxSurge'] >= 1
+    assert strategy["rollingUpdate"]["maxSurge"] >= 1
+
 
 def test_prometheus_can_scrape_the_app():
     objects = build_all("acme", UID, small_spec())
