@@ -14,3 +14,32 @@ server:
       memory: 256Mi
     limits:
       memory: 512Mi
+serverFiles:
+  alerting_rules.yml:
+    groups:
+      - name: tenant-operator
+        rules:
+          - alert: TenantNotReady
+            expr: tenant_operator_tenant_ready == 0
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Tenant {{ $labels.tenant }} is not Ready"
+              runbook: "docs/runbook.md#tenantnotready"
+          - alert: TenantOperatorDown
+            expr: absent(up{namespace="tenant-operator-system"} == 1)
+            for: 2m
+            labels:
+              severity: critical
+            annotations:
+              summary: "The tenant operator is not running or cannot be scraped"
+              runbook: "docs/runbook.md#tenantoperatordown"
+          - alert: TenantReconcileErrors
+            expr: sum(rate(tenant_operator_reconciles_total{result="error"}[5m])) > 0
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "The operator is failing to apply tenant objects"
+              runbook: "docs/runbook.md#tenantreconcileerrors"
