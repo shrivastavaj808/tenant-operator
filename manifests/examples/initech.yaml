@@ -7,4 +7,4 @@ metadata:
 spec:
   displayName: Initech
   plan: large
-  repicas: 3
+  replicas: 3
