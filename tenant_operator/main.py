@@ -7,11 +7,29 @@ import kopf
 from kubernetes import config, dynamic
 from kubernetes.client import api_client
 from kubernetes.dynamic.exceptions import DynamicApiError, NotFoundError
+from prometheus_client import Counter, Gauge, Histogram, start_http_server
 
 from tenant_operator.resources import GROUP, MANAGED_BY, VERSION, build_all, namespace_name
 
 FIELD_MANAGER = "tenant-operator"
 client = None
+
+METRICS_PORT = 9100
+
+RECONCILES = Counter(
+    "tenant_operator_reconciles_total",
+    "Reconcile runs, by result",
+    ["result"],
+)
+RECONCILE_SECONDS = Histogram(
+    "tenant_operator_reconcile_duration_seconds",
+    "Time taken to reconcile one tenant",
+)
+TENANT_READY = Gauge(
+    "tenant_operator_tenant_ready",
+    "1 if the tenant is Ready, 0 if not",
+    ["tenant"],
+)
 
 
 @kopf.on.startup()
@@ -23,6 +41,7 @@ def connect(settings, logger, **_):
     except config.ConfigException:
         config.load_kube_config()
     client = dynamic.DynamicClient(api_client.ApiClient())
+    start_http_server(METRICS_PORT)
     logger.info("Connected to Kubernetes cluster")
 
 
@@ -45,6 +64,7 @@ def delete_if_exists(api_version, kind, name, namespace):
         pass
 
 
+@RECONCILE_SECONDS.time()
 def reconcile(name, uid, spec, logger):
     objects = build_all(name, uid, spec)
     for obj in objects:
@@ -85,9 +105,11 @@ def reconcile_and_report(name, uid, spec, meta, status, body, patch, logger):
     try:
         reconcile(name, uid, spec, logger)
     except DynamicApiError as e:
+        RECONCILES.labels(result="error").inc()
         logger.error(f"Applying tenant {name} failed: {e.reason}")
         cond = ready_condition(status, False, "ApplyFailed", str(e.reason))
     else:
+        RECONCILES.labels(result="success").inc()
         ready, desired = deployment_replicas(name, spec)
         if ready >= desired:
             cond = ready_condition(
@@ -99,6 +121,7 @@ def reconcile_and_report(name, uid, spec, meta, status, body, patch, logger):
             )
     patch.status["conditions"] = [cond]
     patch.status["observedGeneration"] = meta.get("generation")
+    TENANT_READY.labels(tenant=name).set(1 if cond["status"] == "True" else 0)
 
     old_ready = next(
         (c.get("status") for c in (status or {}).get("conditions", []) if c.get("type") == "Ready"),
@@ -143,6 +166,10 @@ def on_delete(name, annotations, logger, **_):
         ns = namespaces.get(name=ns_name)
     except NotFoundError:
         logger.info(f"Tenant {name}: namespace {ns_name} is gone, cleanup finished")
+        try:
+            TENANT_READY.remove(name)
+        except KeyError:
+            pass
         return
 
     if not ns.metadata.deletionTimestamp:
